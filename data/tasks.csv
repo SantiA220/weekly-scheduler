@@ -1,6 +1,6 @@
-name,hoursNeeded,deadlineDay
-Calc HW,3,Wed
-Lang Essay,4,Thu
-Chem Lab,2,Tue
-Guitar,3,Sun
-Movie Night,2,Sat
+name,hoursNeeded,deadlineDay,priority
+Calc HW,3,Wed,1
+Lang Essay,4,Thu,1
+Chem Lab,2,Tue,1
+Guitar,3,Sun,3
+Movie Night,2,Sat,3

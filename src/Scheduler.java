@@ -8,14 +8,15 @@ public class Scheduler {
     /**
      * Fills the schedule and returns a warning for every task that did not fully fit.
      *
-     * Tasks are handled earliest deadline first. This is a simple greedy approach:
-     * the task that is due soonest gets first pick of the free time, which gives
-     * the best chance that everything with a deadline still fits.
+     * Tasks are handled by priority first (1 = high), then earliest deadline. This is
+     * a simple greedy approach: the most important task that is due soonest gets
+     * first pick of the free time.
      */
     public static List<String> schedule(List<Task> tasks, Schedule week) {
         List<Task> ordered = new ArrayList<>(tasks);
-        // The sort is stable, so tasks with the same deadline stay in file order.
-        ordered.sort(Comparator.comparingInt(Task::getDeadlineDay));
+        // The sort is stable, so ties stay in file order.
+        ordered.sort(Comparator.comparingInt(Task::getPriority)
+                .thenComparingInt(Task::getDeadlineDay));
 
         List<String> warnings = new ArrayList<>();
         for (Task task : ordered) {

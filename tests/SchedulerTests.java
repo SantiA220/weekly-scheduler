@@ -19,6 +19,9 @@ public class SchedulerTests {
         earliestDeadlineGetsFirstPick();
         warnsWhenNotEnoughTime();
         emptyTaskListIsFine();
+        highPriorityGetsFirstPick();
+        loaderRejectsBadPriority();
+        loaderReadsPriorityColumn();
         loaderReportsMissingFile();
         loaderReportsBadLine();
         loaderSkipsBlankLinesAndComments();
@@ -81,6 +84,34 @@ public class SchedulerTests {
     private static void emptyTaskListIsFine() {
         List<String> warnings = Scheduler.schedule(Collections.<Task>emptyList(), new Schedule());
         check("empty task list gives no warnings", warnings.isEmpty());
+    }
+
+    private static void highPriorityGetsFirstPick() {
+        Schedule week = new Schedule();
+        // The low-priority task is due sooner, but the high-priority one should still go first.
+        List<Task> tasks = Arrays.asList(new Task("Low", 1, 0, 3), new Task("High", 1, 6, 1));
+        Scheduler.schedule(tasks, week);
+        check("high priority task takes the 8:00 block", !week.isFree(0, 8) && !week.isFree(0, 9));
+    }
+
+    private static void loaderRejectsBadPriority() throws IOException {
+        Path file = Files.createTempFile("tasks", ".csv");
+        Files.write(file, Arrays.asList("name,hoursNeeded,deadlineDay,priority", "HW,2,Tue,9"));
+        String message = "";
+        try {
+            CsvLoader.loadTasks(file);
+        } catch (IllegalArgumentException e) {
+            message = e.getMessage();
+        }
+        check("priority outside 1-3 is rejected", message.contains("priority"));
+    }
+
+    private static void loaderReadsPriorityColumn() throws IOException {
+        Path file = Files.createTempFile("tasks", ".csv");
+        Files.write(file, Arrays.asList("name,hoursNeeded,deadlineDay,priority", "HW,2,Tue,1", "Game,1,Wed"));
+        List<Task> tasks = CsvLoader.loadTasks(file);
+        check("priority column is read, and is optional",
+                tasks.get(0).getPriority() == 1 && tasks.get(1).getPriority() == Task.DEFAULT_PRIORITY);
     }
 
     private static void loaderReportsMissingFile() throws IOException {
