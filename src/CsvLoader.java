@@ -15,7 +15,7 @@ public class CsvLoader {
         for (int i = 1; i < lines.size(); i++) {
             int lineNumber = i + 1;
             try {
-                String[] parts = splitLine(lines.get(i), 4);
+                String[] parts = splitLine(lines.get(i), 4, 4);
                 if (parts == null) {
                     continue;
                 }
@@ -34,7 +34,7 @@ public class CsvLoader {
         return events;
     }
 
-    /** Expected columns: name,hoursNeeded,deadlineDay */
+    /** Expected columns: name,hoursNeeded,deadlineDay[,priority]. Priority is optional (1-3). */
     public static List<Task> loadTasks(Path path) throws IOException {
         List<Task> tasks = new ArrayList<>();
         List<String> lines = readLines(path);
@@ -42,7 +42,7 @@ public class CsvLoader {
         for (int i = 1; i < lines.size(); i++) {
             int lineNumber = i + 1;
             try {
-                String[] parts = splitLine(lines.get(i), 3);
+                String[] parts = splitLine(lines.get(i), 3, 4);
                 if (parts == null) {
                     continue;
                 }
@@ -50,7 +50,14 @@ public class CsvLoader {
                 if (hours <= 0) {
                     throw new IllegalArgumentException("hoursNeeded must be at least 1");
                 }
-                tasks.add(new Task(parts[0], hours, Days.parse(parts[2])));
+                int priority = Task.DEFAULT_PRIORITY;
+                if (parts.length == 4) {
+                    priority = parseInt(parts[3]);
+                    if (priority < 1 || priority > 3) {
+                        throw new IllegalArgumentException("priority must be 1 (high), 2 or 3 (low)");
+                    }
+                }
+                tasks.add(new Task(parts[0], hours, Days.parse(parts[2]), priority));
             } catch (IllegalArgumentException e) {
                 throw lineError(path, lineNumber, e);
             }
@@ -66,15 +73,16 @@ public class CsvLoader {
     }
 
     /** Returns the trimmed columns, or null for blank lines and # comments. */
-    private static String[] splitLine(String line, int expectedColumns) {
+    private static String[] splitLine(String line, int minColumns, int maxColumns) {
         if (line.trim().isEmpty() || line.trim().startsWith("#")) {
             return null;
         }
         // The -1 keeps empty trailing columns so a missing value is caught below.
         String[] parts = line.split(",", -1);
-        if (parts.length != expectedColumns) {
+        if (parts.length < minColumns || parts.length > maxColumns) {
+            String expected = minColumns == maxColumns ? "" + minColumns : minColumns + " or " + maxColumns;
             throw new IllegalArgumentException(
-                    "expected " + expectedColumns + " columns but found " + parts.length);
+                    "expected " + expected + " columns but found " + parts.length);
         }
         for (int i = 0; i < parts.length; i++) {
             parts[i] = parts[i].trim();
